@@ -1,0 +1,10 @@
+Ticket: 01
+From: priya.raman@example.com
+Date: 2026-07-20
+Subject: Can't log in after password reset
+
+I reset my password yesterday using the link in the email. Now when I try
+to log in it says "account locked". I've tried three times. I have a
+presentation on Thursday and all my slides are in there.
+
+Tried already: clearing cookies, a different browser, my phone.

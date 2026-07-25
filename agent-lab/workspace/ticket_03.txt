@@ -1,0 +1,10 @@
+Ticket: 03
+From: accounts@northgate-school.example.org
+Date: 2026-07-21
+Subject: URGENT - charged twice for annual plan
+
+We were billed $480 twice on 18 July for the same annual site licence.
+Our finance office needs this refunded before the end of the month or it
+comes out of the classroom budget. Invoice numbers INV-88213 and INV-88214.
+
+Please confirm you can see both charges.

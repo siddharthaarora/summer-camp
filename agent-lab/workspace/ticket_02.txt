@@ -1,0 +1,7 @@
+Ticket: 02
+From: dmiller@example.com
+Date: 2026-07-21
+Subject: Feature request - dark mode
+
+Love the product. Any chance of a dark mode? I use it late at night and
+the white background is rough on the eyes. Not urgent, just a nice-to-have.
