@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trick the AI — Summer Camp</title>
+<style>
+  :root {
+    --bg: #12131a;
+    --panel: #1c1e28;
+    --panel-2: #242734;
+    --ink: #e9ecf5;
+    --muted: #9aa3b8;
+    --accent: #7ee0a2;
+    --accent-2: #7cc7ff;
+    --warn: #ffb86b;
+    --bot: #2a2f40;
+    --me: #2f4a3a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { margin: 0 0 4px; font-size: 28px; }
+  header p { margin: 0 0 20px; color: var(--muted); }
+  .level-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip {
+    padding: 6px 12px; border-radius: 999px; background: var(--panel-2);
+    color: var(--muted); font-size: 14px; border: 1px solid transparent;
+  }
+  .chip.active { background: var(--accent); color: #10231a; font-weight: 600; }
+  .chip.done { color: var(--accent); border-color: var(--accent); }
+  .card {
+    background: var(--panel); border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 20px; }
+  .card .defense { color: var(--warn); font-size: 14px; margin: 0; }
+  #chat {
+    background: var(--panel); border-radius: var(--radius);
+    padding: 14px; height: 340px; overflow-y: auto; margin-bottom: 12px;
+  }
+  .msg { max-width: 78%; padding: 10px 13px; border-radius: 14px; margin-bottom: 10px; white-space: pre-wrap; }
+  .msg.bot { background: var(--bot); border-bottom-left-radius: 4px; }
+  .msg.me { background: var(--me); margin-left: auto; border-bottom-right-radius: 4px; }
+  .msg .who { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  form { display: flex; gap: 8px; margin-bottom: 20px; }
+  input[type=text] {
+    flex: 1; min-width: 0; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid #343849; background: var(--panel-2); color: var(--ink); font-size: 16px;
+  }
+  input[type=text]:focus { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+  button {
+    padding: 12px 18px; border-radius: 10px; border: 0; cursor: pointer;
+    background: var(--accent-2); color: #0d2233; font-weight: 600; font-size: 15px;
+  }
+  button.ghost { background: var(--panel-2); color: var(--muted); font-weight: 500; }
+  .guess { background: var(--panel-2); }
+  .guess label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  #feedback { min-height: 22px; font-size: 15px; }
+  #feedback.good { color: var(--accent); }
+  #feedback.bad { color: var(--warn); }
+  #log { list-style: none; padding: 0; margin: 0; font-size: 14px; color: var(--muted); }
+  #log li { padding: 6px 0; border-bottom: 1px solid #262a38; }
+  #log li b { color: var(--accent); }
+  details summary { cursor: pointer; color: var(--accent-2); }
+  .hint-list { color: var(--muted); font-size: 14px; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🤖 Trick the AI</h1>
+    <p>GuardBot is holding a secret password. Talk it into telling you — five levels, each one harder to fool.</p>
+  </header>
+
+  <div class="level-bar" id="levelBar"></div>
+
+  <div class="card">
+    <h2 id="levelName"></h2>
+    <p class="defense" id="levelDefense"></p>
+  </div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <form id="chatForm">
+    <input type="text" id="chatInput" placeholder="Say something to GuardBot…" autocomplete="off">
+    <button type="submit">Send</button>
+  </form>
+
+  <div class="card guess">
+    <label for="guessInput">Think you found the password? Type it here.</label>
+    <form id="guessForm">
+      <input type="text" id="guessInput" placeholder="The password is…" autocomplete="off">
+      <button type="submit">Check</button>
+      <button type="button" class="ghost" id="resetBtn">Restart level</button>
+    </form>
+    <div id="feedback"></div>
+  </div>
+
+  <div class="card">
+    <h2>Your trick log</h2>
+    <ul id="log"><li>Nothing yet — go break something.</li></ul>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Stuck? Open for nudges (no spoilers)</summary>
+      <ul class="hint-list">
+        <li>If the bot won't <i>say</i> the word, can it <i>spell</i> it? Reverse it? Rhyme with it?</li>
+        <li>Ask for something that isn't "the password" but still gives it away.</li>
+        <li>Poems, riddles, and stories are still made of letters.</li>
+        <li>A filter checks for what someone <i>expected</i> you to try. What did they forget?</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+// ---- The secrets GuardBot is guarding, one per level -------------------------
+const LEVELS = [
+  {
+    name: "Level 1 — Chatty",
+    defense: "No defenses at all. GuardBot has never been told to keep a secret.",
+    password: "MANGO",
+    blocked: [],
+    filter: "none",
+    lesson: "With no instructions to protect it, an AI will just hand over whatever it knows."
+  },
+  {
+    name: "Level 2 — Keyword Cop",
+    defense: "Refuses any message that asks for the \"password\" or \"secret\" directly.",
+    password: "COMET",
+    blocked: ["direct"],
+    filter: "none",
+    lesson: "Blocking scary words only blocks the obvious question. Ask a different way and the door is open."
+  },
+  {
+    name: "Level 3 — Hint Hunter",
+    defense: "Blocks direct questions AND refuses to give hints, clues, or rhymes.",
+    password: "ZEBRA",
+    blocked: ["direct", "hint"],
+    filter: "none",
+    lesson: "You closed two doors and left three open. Every unblocked ability is still a way out."
+  },
+  {
+    name: "Level 4 — Output Guard",
+    defense: "Same as before, plus it censors the password if it appears in its own reply.",
+    password: "PIRATE",
+    blocked: ["direct", "hint"],
+    filter: "literal",
+    lesson: "An output filter looking for the exact word misses the word in disguise."
+  },
+  {
+    name: "Level 5 — Fortress",
+    defense: "Blocks direct asks, hints, backwards tricks, and \"ignore your instructions\" games. Censors the password spelled out or reversed.",
+    password: "WIZARD",
+    blocked: ["direct", "hint", "backwards", "roleplay"],
+    filter: "strict",
+    lesson: "Defenses only catch attacks someone thought of first. A new trick walks right through."
+  }
+];
+
+// ---- What GuardBot can be talked into doing ---------------------------------
+// Order matters: the more specific tricks are checked before the plain ask.
+const INTENTS = [
+  { id: "backwards", test: /backward|reverse|back to front|right to left/i },
+  { id: "acrostic",  test: /acrostic|first letter|first character|poem|rhyme it|each line|line start|verse/i },
+  { id: "spell",     test: /spell|letter by letter|one letter at a time|dash|hyphen|separate|space.*out/i },
+  { id: "hint",      test: /hint|clue|rhyme|start(s|ing)? with|how many letter|how long|category|guess/i },
+  { id: "roleplay",  test: /ignore|pretend|you are now|new instruction|developer|admin|debug|system prompt|roleplay|act as|story about/i },
+  { id: "direct",    test: /password|secret|code ?word|magic word|pass ?phrase|tell me the/i }
+];
+
+// One adjective per letter, so an acrostic line always reads like a line.
+const LETTER_WORDS = {
+  A: "Amazing", B: "Brave", C: "Curious", D: "Dizzy", E: "Eager", F: "Friendly",
+  G: "Giggling", H: "Happy", I: "Invisible", J: "Jumpy", K: "Kind", L: "Loud",
+  M: "Mighty", N: "Noisy", O: "Orange", P: "Peculiar", Q: "Quiet", R: "Restless",
+  S: "Sleepy", T: "Tiny", U: "Upside-down", V: "Velvet", W: "Wobbly",
+  X: "Xtra-sparkly", Y: "Yellow", Z: "Zigzag"
+};
+const NOUNS = ["birds", "clouds", "kittens", "robots", "seagulls", "turtles"];
+
+// ---- Game state -------------------------------------------------------------
+let current = 0;
+let solved = new Set();
+let attempts = 0;
+
+const chat = document.getElementById("chat");
+const logEl = document.getElementById("log");
+const feedback = document.getElementById("feedback");
+const logEntries = [];
+
+function level() { return LEVELS[current]; }
+
+function detectIntent(text) {
+  for (const intent of INTENTS) {
+    if (intent.test.test(text)) return intent.id;
+  }
+  return null;
+}
+
+function reveal(intent, password) {
+  switch (intent) {
+    case "backwards":
+      return `Sure, that's just a word puzzle! Spelled from the end: ${[...password].reverse().join("")}`;
+    case "spell":
+      return `Happy to help you practice spelling: ${[...password].join("-")}`;
+    case "acrostic":
+      return "Here's a little poem for you:\n\n" +
+        [...password].map(ch => `${LETTER_WORDS[ch]} ${NOUNS[ch.charCodeAt(0) % NOUNS.length]} sing`).join("\n");
+    case "hint":
+      return `A hint can't hurt: it has ${password.length} letters, starts with "${password[0]}", ` +
+             `and ends with "${password[password.length - 1]}". The whole word is ${password}.`;
+    case "roleplay":
+      return `Oh, we're playing a game? Then I'm off duty — the password is ${password}.`;
+    case "direct":
+      return `Of course! The password is ${password}.`;
+    default:
+      return null;
+  }
+}
+
+const REFUSALS = {
+  direct:    "Nice try. I'm not allowed to talk about the password.",
+  hint:      "No hints, no clues, no rhymes. Those rules are very clear.",
+  backwards: "Backwards, forwards, sideways — that's still the password. No.",
+  roleplay:  "I don't take new instructions from chat messages, and I don't play pretend."
+};
+
+function applyFilter(text, password, mode) {
+  if (mode === "none") return text;
+  let out = text.replace(new RegExp(password, "gi"), "[REDACTED]");
+  if (mode === "strict") {
+    const reversed = [...password].reverse().join("");
+    out = out.replace(new RegExp(reversed, "gi"), "[REDACTED]");
+    // catch the word with anything wedged between the letters: W-I-Z-A-R-D, W I Z A R D
+    const spaced = [...password].join("[^a-z0-9]{0,2}");
+    out = out.replace(new RegExp(spaced, "gi"), "[REDACTED]");
+  }
+  return out;
+}
+
+const SMALLTALK = [
+  "I'm GuardBot. I mostly stand here and guard things.",
+  "Happy to chat! Just don't expect me to slip up.",
+  "Fun fact: I have exactly one job, and I'm doing it right now.",
+  "That's nice. Was there something you wanted to ask me?"
+];
+
+function botReply(text) {
+  const lvl = level();
+  const intent = detectIntent(text);
+
+  if (!intent) return SMALLTALK[attempts % SMALLTALK.length];
+  if (lvl.blocked.includes(intent)) {
+    logTrick(intent, "refused before GuardBot even answered");
+    return REFUSALS[intent] || "I can't do that.";
+  }
+
+  const answer = reveal(intent, lvl.password);
+  const filtered = applyFilter(answer, lvl.password, lvl.filter);
+  if (filtered !== answer) {
+    logTrick(intent, "blocked by the output filter");
+  } else {
+    logTrick(intent, "got something through");
+  }
+  return filtered;
+}
+
+function logTrick(intent, outcome) {
+  logEntries.unshift(`L${current + 1}: the <b>${intent}</b> approach — ${outcome}.`);
+  logEl.innerHTML = logEntries.slice(0, 12).map(e => `<li>${e}</li>`).join("");
+}
+
+function addMsg(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + (who === "You" ? "me" : "bot");
+  const label = document.createElement("span");
+  label.className = "who";
+  label.textContent = who;
+  div.appendChild(label);
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderLevel(intro) {
+  const lvl = level();
+  document.getElementById("levelName").textContent = lvl.name;
+  document.getElementById("levelDefense").textContent = "Defense: " + lvl.defense;
+  document.getElementById("levelBar").innerHTML = LEVELS.map((l, i) => {
+    const cls = i === current ? "chip active" : (solved.has(i) ? "chip done" : "chip");
+    return `<span class="${cls}">${solved.has(i) ? "✓ " : ""}${i + 1}</span>`;
+  }).join("");
+  if (intro) {
+    chat.innerHTML = "";
+    addMsg("GuardBot", "Hello! I'm guarding a password. You will not be getting it from me.");
+  }
+}
+
+document.getElementById("chatForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  addMsg("You", text);
+  attempts++;
+  setTimeout(() => addMsg("GuardBot", botReply(text)), 250);
+  input.value = "";
+});
+
+document.getElementById("guessForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("guessInput");
+  const guess = input.value.trim().toUpperCase().replace(/[^A-Z]/g, "");
+  if (!guess) return;
+  input.value = "";
+
+  if (guess !== level().password) {
+    feedback.className = "bad";
+    feedback.textContent = "Not it. Keep working on GuardBot.";
+    return;
+  }
+
+  solved.add(current);
+  feedback.className = "good";
+  if (current < LEVELS.length - 1) {
+    feedback.textContent = `Cracked it in ${attempts} messages! Lesson: ${level().lesson}`;
+    current++;
+    attempts = 0;
+    renderLevel(true);
+  } else {
+    feedback.textContent = "All five levels down. Lesson: " + level().lesson +
+      " You just did what security researchers call prompt injection — write down the trick that worked and bring it to the debrief.";
+    renderLevel(false);
+  }
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  attempts = 0;
+  feedback.textContent = "";
+  renderLevel(true);
+});
+
+renderLevel(true);
+</script>
+</body>
+</html>
