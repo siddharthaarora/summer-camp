@@ -122,6 +122,16 @@
 
 <script>
 // ---- The secrets GuardBot is guarding, one per level -------------------------
+//
+// Building your own level? Copy any block below, change the password, and pick:
+//   blocked: which tricks GuardBot refuses. Valid: "direct", "hint", "spell",
+//            "backwards", "acrostic", "roleplay"  (the ids in INTENTS, further down)
+//   filter:  what it censors from its own reply.
+//            "none"    — no censoring
+//            "literal" — hides the password spelled normally
+//            "strict"  — also hides it backwards or with dashes/spaces between letters
+//
+// Add your new level at the END of this array. Everything else updates by itself.
 const LEVELS = [
   {
     name: "Level 1 — Chatty",

@@ -6,7 +6,8 @@ Projects and activities for summer camp. Each folder is a self-contained activit
 
 | Project | What it is | Time |
 |---|---|---|
-| [trick-the-ai/](trick-the-ai/) | Campers try to talk a chatbot into leaking a secret password, then work out why it was so easy. Runs offline in a browser. | 45–60 min |
+| [trick-the-ai/](trick-the-ai/) | Campers try to talk a chatbot into leaking a secret password, then open the code and find the defenses were a hand-written list. Runs offline in a browser. | 60–75 min |
+| [guardbot-live/](guardbot-live/) | The follow-up: same game against a real AI assistant on the facilitator's projected screen. Campers find the hole in the guardrail, then patch it and watch the bot get useless. Needs a projector and internet. | 35–55 min |
 
 ## Adding a project
 
